@@ -66,6 +66,7 @@ func integrationApp(t *testing.T) *fiber.App {
 		services.NewSpeciesService(db),
 		services.NewUploadService(),
 		services.NewWeatherService(),
+		services.NewPushService(db),
 	)
 	// NewServer sólo arma la app; las rutas se registran en Start(), que los tests
 	// no llaman porque usan app.Test directamente.

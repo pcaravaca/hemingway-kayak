@@ -3,6 +3,7 @@ plugins {
     id 'kotlin-android'
     id 'kotlin-kapt'
     id 'dagger.hilt.android.plugin'
+    id 'com.google.gms.google-services'
 }
 
 def localProperties = new Properties()
@@ -92,6 +93,10 @@ dependencies {
     // Hilt for dependency injection
     implementation "com.google.dagger:hilt-android:2.46.1"
     kapt "com.google.dagger:hilt-compiler:2.46.1"
+
+    // Firebase Cloud Messaging
+    implementation platform('com.google.firebase:firebase-bom:33.1.0')
+    implementation 'com.google.firebase:firebase-messaging'
 
     // OSMDroid for Maps (free alternative to Google Maps)
     implementation 'org.osmdroid:osmdroid-android:6.1.18'

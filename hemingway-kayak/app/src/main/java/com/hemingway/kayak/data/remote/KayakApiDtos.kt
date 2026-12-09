@@ -73,3 +73,9 @@ data class KayakRequest(
     val propulsion: String? = null,
     val imageUrl: String? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class PushRegisterRequest(
+    val token: String,
+    val platform: String = "android"
+)

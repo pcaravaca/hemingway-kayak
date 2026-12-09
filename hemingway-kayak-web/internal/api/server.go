@@ -32,6 +32,7 @@ type Server struct {
 	speciesService  *services.SpeciesService
 	uploadService   *services.UploadService
 	weatherService  *services.WeatherService
+	pushService     *services.PushService
 	wsHub           *ws.Hub
 	jwtSecret         []byte
 	revoked           *auth.Revocation
@@ -46,8 +47,9 @@ func NewServer(
 	tripService *services.TripService,
 	historyService *services.HistoryService,
 	speciesService *services.SpeciesService,
-	uploadService *services.UploadService,
-	weatherService *services.WeatherService,
+	uploadService   *services.UploadService,
+	weatherService  *services.WeatherService,
+	pushService     *services.PushService,
 ) *Server {
 	cfg := config.Load()
 	app := fiber.New(fiber.Config{
@@ -82,8 +84,9 @@ func NewServer(
 		tripService:       tripService,
 		historyService:    historyService,
 		speciesService:    speciesService,
-		uploadService:     uploadService,
-		weatherService:    weatherService,
+		uploadService:    uploadService,
+		weatherService:   weatherService,
+		pushService:      pushService,
 		wsHub:             hub,
 		jwtSecret:         []byte(cfg.JWTSecret),
 		revoked:           auth.NewRevocation(),
@@ -143,6 +146,11 @@ func (s *Server) setupRoutes() {
 	sec := api.Group("", middleware.JWTAuth(s.jwtSecret, s.revoked))
 
 	sec.Post("/auth/logout", s.userService.Logout)
+
+	// --- Push notifications (FCM) ---
+	sec.Post("/push/register", s.pushService.RegisterDevice)
+	sec.Post("/push/unregister", s.pushService.UnregisterDevice)
+	sec.Post("/push/test", s.pushService.SendTest)
 
 	// Fotos de captura (multipart). Se sirven estáticas desde /uploads.
 	sec.Post("/uploads", s.uploadService.UploadPhoto)

@@ -7,7 +7,8 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepository @Inject constructor(
     private val client: BackendClient,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val pushRegistrar: PushTokenRegistrar
 ) {
     val isLoggedIn: Boolean get() = tokenStore.isLoggedIn
 
@@ -16,6 +17,9 @@ class AuthRepository @Inject constructor(
         val response = client.api.login(AuthRequest(email.trim().lowercase(), password.trim()))
         tokenStore.token = response.token
         tokenStore.userId = response.user.id
+        // Si el FCM ya generó su token (la app abrió antes de login), lo
+        // empareja ahora; si no, lo hará onNewToken.
+        pushRegistrar.registerCurrent()
         null
     } catch (e: Exception) {
         e.message ?: "No se pudo entrar"
@@ -32,10 +36,12 @@ class AuthRepository @Inject constructor(
         )
         tokenStore.token = response.token
         tokenStore.userId = response.user.id
+        pushRegistrar.registerCurrent()
         null
     } catch (e: Exception) {
         e.message ?: "No se pudo crear la cuenta"
     }
 
-    fun logout() = tokenStore.clear()
+    // Cierra la sesión y avisa al backend para que no siga enviando push a ese usuario.
+    fun logout() = pushRegistrar.unregister()
 }

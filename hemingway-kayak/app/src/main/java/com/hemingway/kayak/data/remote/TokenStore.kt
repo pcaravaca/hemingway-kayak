@@ -19,6 +19,14 @@ class TokenStore(context: Context) {
         get() = prefs.getString(KEY_USER_ID, null)
         set(value) = prefs.edit { if (value.isNullOrBlank()) remove(KEY_USER_ID) else putString(KEY_USER_ID, value) }
 
+        /**
+         * Token FCM del dispositivo (vive en el mismo store que la sesión: el login
+         * lo reenvía al backend si ya estaba guardado antes de existir sesión).
+         */
+        var fcmToken: String?
+            get() = prefs.getString(KEY_FCM, null)
+            set(value) = prefs.edit { if (value.isNullOrBlank()) remove(KEY_FCM) else putString(KEY_FCM, value) }
+
     val isLoggedIn: Boolean get() = !token.isNullOrBlank()
 
     fun clear() {
@@ -28,5 +36,6 @@ class TokenStore(context: Context) {
     private companion object {
         const val KEY_TOKEN = "token"
         const val KEY_USER_ID = "userId"
+        const val KEY_FCM = "fcmToken"
     }
 }

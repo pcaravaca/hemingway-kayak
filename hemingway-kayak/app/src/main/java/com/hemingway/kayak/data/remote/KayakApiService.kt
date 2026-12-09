@@ -23,6 +23,13 @@ interface KayakApiService {
     @POST("api/v1/auth/register")
     suspend fun register(@Body body: RegisterRequest): AuthResponse
 
+    // --- Push (FCM) ---
+    @POST("api/v1/push/register")
+    suspend fun registerDevice(@Body body: PushRegisterRequest): ApiResponse
+
+    @POST("api/v1/push/unregister")
+    suspend fun unregisterDevice(@Body body: PushRegisterRequest): ApiResponse
+
     // --- Tracking ---
     @POST("api/v1/tracking/start")
     suspend fun startTracking(@Body body: StartTrackingRequest): ApiResponse

@@ -46,8 +46,9 @@ func main() {
 	speciesService := services.NewSpeciesService(db)
 	uploadService := services.NewUploadService()
 	weatherService := services.NewWeatherService()
+	pushService := services.NewPushService(db)
 
-	server := api.NewServer(db, redisClient, userService, trackingService, tournamentService, tripService, historyService, speciesService, uploadService, weatherService)
+	server := api.NewServer(db, redisClient, userService, trackingService, tournamentService, tripService, historyService, speciesService, uploadService, weatherService, pushService)
 
 	go func() {
 		if err := server.Start(); err != nil {
