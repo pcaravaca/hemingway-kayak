@@ -372,8 +372,10 @@ func (s *UserService) GetKayaks(c *fiber.Ctx) error {
 	}
 
 	rows, err := s.db.QueryContext(context.Background(),
-		`SELECT id, user_id, name, kaytype, length, width, weight, max_capacity, material, propulsion, image_url 
-		 FROM kayaks WHERE user_id = $1`,
+		`SELECT id, user_id, name, kaytype, length, width, weight, max_capacity, material, propulsion, image_url, is_catalog
+		 FROM kayaks
+		 WHERE user_id = $1 OR is_catalog = TRUE
+		 ORDER BY (user_id = $1) DESC, name`,
 		userID,
 	)
 	if err != nil {
@@ -383,17 +385,22 @@ func (s *UserService) GetKayaks(c *fiber.Ctx) error {
 
 	kayaks := []map[string]interface{}{}
 	for rows.Next() {
-		var id, userID, name string
+		var id, name string
+		var ownerID sql.NullString
 		var type_, material, propulsion, imageURL sql.NullString
 		var length, width, weight, maxCapacity sql.NullFloat64
+		var isCatalog bool
 
-		if err := rows.Scan(&id, &userID, &name, &type_, &length, &width, &weight, &maxCapacity, &material, &propulsion, &imageURL); err != nil {
+		if err := rows.Scan(&id, &ownerID, &name, &type_, &length, &width, &weight, &maxCapacity, &material, &propulsion, &imageURL, &isCatalog); err != nil {
 			continue
 		}
 		kayak := map[string]interface{}{
-			"id":     id,
-			"userId": userID,
-			"name":   name,
+			"id":        id,
+			"name":      name,
+			"isCatalog": isCatalog,
+		}
+		if ownerID.Valid {
+			kayak["userId"] = ownerID.String
 		}
 		if type_.Valid {
 			kayak["type"] = type_.String
@@ -421,7 +428,6 @@ func (s *UserService) GetKayaks(c *fiber.Ctx) error {
 		}
 		kayaks = append(kayaks, kayak)
 	}
-
 	return c.JSON(kayaks)
 }
 

@@ -20,7 +20,7 @@ func RequireResourceOwnership(db *sql.DB, table, ownerColumn, param string) fibe
 			return c.Status(400).JSON(fiber.Map{"success": false, "error": "missing resource id"})
 		}
 
-		var owner string
+		var owner sql.NullString
 		err := db.QueryRowContext(c.Context(), query, id).Scan(&owner)
 		if err == sql.ErrNoRows {
 			return c.Status(404).JSON(fiber.Map{"success": false, "error": "not found"})
@@ -28,7 +28,9 @@ func RequireResourceOwnership(db *sql.DB, table, ownerColumn, param string) fibe
 		if err != nil {
 			return c.Status(500).JSON(fiber.Map{"success": false, "error": "database error"})
 		}
-		if owner != UserID(c) {
+		// Los ítems del catálogo (user_id NULL) son de todos y de nadie: nadie
+		// los puede editar ni borrar desde la app.
+		if !owner.Valid || owner.String != UserID(c) {
 			return c.Status(403).JSON(fiber.Map{"success": false, "error": "forbidden"})
 		}
 		return c.Next()

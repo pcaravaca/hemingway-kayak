@@ -79,7 +79,7 @@ Resumen del análisis completo en [`docs/Hemingway-Kayak-Analisis-2026-11-15.md`
 - **Backend**: migrado de MS SQL Server a **PostgreSQL 18** (servidor Ubuntu). JWT + ownership,
   migraciones y seed ampliado; 37/37 llamadas probadas end-to-end contra la DB real.
 - **Frontend**: auth de punta a punta, rutas protegidas, 5 vistas nuevas, build limpio.
-- **Datos de demo**: 6 usuarios, 7 kayaks, 6 viajes con track, 3 torneos, 7 participantes,
+- **Datos de demo**: 6 usuarios, 7 kayaks propios + catálogo de 27 modelos (21 kayaks + 6 paddleboards), 6 viajes con track, 3 torneos, 7 participantes,
   8 capturas, 36 entradas de historial. Login: `peter@hemingway.com` / `HemingwayKayak2026!`
 
 ## Historial

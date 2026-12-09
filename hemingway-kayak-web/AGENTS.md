@@ -10,7 +10,7 @@ Web companion app for Hemingway Kayak Android app.
 - **History**: View past trips, tournaments, catches
 - **Trip Planning**: Crear salidas (`/salidas/nueva`)
 - **Spots**: Mapa de spots compartidos y alta de spots
-- **Kayaks**: ABMC de kayaks (`/kayaks/`)
+- **Kayaks**: ABMC de kayaks + catálogo público (migración 010) y agregar desde el catálogo como copia propia
 
 ### Tech Stack
 - **Backend**: Go 1.25 con Fiber v2
@@ -311,7 +311,7 @@ The server automatically seeds test data on first run:
 La cuenta real de Peter es `pcaravaca@gmail.com` (creada por registro, **no** por seed).
 
 **Sample Data:**
-- 7 kayaks (Explorer Pro, Trawler 12, Sportster, Carbon Razor, Bay Stealth…)
+- 7 kayaks propios (Explorer Pro, Trawler 12, Sportster, Carbon Razor, Bay Stealth…) + catálogo público de 27 modelos (21 kayaks + 6 paddleboards) en `migrations/010_catalog.sql`; el usuario agrega del catálogo como copia propia
 - 6 viajes, todos en **Costa Rica** (Golfo de Nicoya, Playa Hermosa, Isla Chira, Tambor)
 - 3 torneos (Campeonato Nacional de Kayak Fishing 2026, Liga de Carreras del Golfo, Fall Tarpon Shootout)
 - 3 trackers en vivo
@@ -351,8 +351,8 @@ La cuenta real de Peter es `pcaravaca@gmail.com` (creada por registro, **no** po
 ### Kayaks
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/v1/kayaks?userId=` | List user's kayaks |
-| POST | `/api/v1/kayaks` | Create kayak |
+| GET | `/api/v1/kayaks/` | List user's kayaks + public catalog (`is_catalog`; catalog rows have `user_id: null`) |
+| POST | `/api/v1/kayaks` | Create kayak (or copy a catalog item, which gets a new id and the user as owner) |
 | PUT | `/api/v1/kayaks/:id` | Update kayak |
 | DELETE | `/api/v1/kayaks/:id` | Delete kayak |
 

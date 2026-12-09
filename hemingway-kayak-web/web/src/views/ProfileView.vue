@@ -128,8 +128,9 @@ onMounted(async () => {
 
 async function fetchKayaks() {
   try {
-    const response = await axios.get(`/api/v1/kayaks?userId=${user.value?.id}`)
-    kayaks.value = response.data
+    const response = await axios.get('/api/v1/kayaks/')
+    // La API devuelve también el catálogo público; el perfil solo muestra los propios.
+    kayaks.value = (response.data || []).filter((k) => !k.isCatalog)
   } catch (error) {
     console.error('Failed to fetch kayaks:', error)
   }

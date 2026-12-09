@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
 
 const kayaks = ref([])
@@ -8,6 +8,11 @@ const showForm = ref(false)
 const editingId = ref(null)
 const saving = ref(false)
 const error = ref(null)
+const message = ref('')
+
+const mine = computed(() => kayaks.value.filter((k) => !k.isCatalog))
+const catalog = computed(() => kayaks.value.filter((k) => k.isCatalog))
+const mineNames = computed(() => new Set(mine.value.map((k) => k.name.toLowerCase())))
 
 const emptyForm = {
   name: '',
@@ -24,9 +29,35 @@ const emptyForm = {
 const form = ref({ ...emptyForm })
 const confirmingId = ref(null)
 
-const TYPES = ['SIT_ON_TOP', 'SIT_INSIDE', 'INFLATABLE', 'FISHING', 'RACING', 'TOURING']
+const TYPES = ['SIT_ON_TOP', 'SIT_INSIDE', 'INFLATABLE', 'FISHING', 'RACING', 'TOURING', 'PADDLEBOARD']
 const MATERIALS = ['FIBERGLASS', 'PLASTIC', 'CARBON', 'WOOD', 'INFLATABLE']
 const PROPULSIONS = ['PADDLE', 'PEDAL', 'SAIL', 'MOTOR', 'MIXED']
+
+const TYPE_LABELS = {
+  SIT_ON_TOP: 'Sit-on-top',
+  SIT_INSIDE: 'Sit-inside',
+  INFLATABLE: 'Inflable',
+  FISHING: 'Pesca',
+  RACING: 'Carrera',
+  TOURING: 'Touring',
+  PADDLEBOARD: 'Paddleboard'
+}
+
+const MATERIAL_LABELS = {
+  FIBERGLASS: 'Fibra de vidrio',
+  PLASTIC: 'Plástico',
+  CARBON: 'Carbono',
+  WOOD: 'Madera',
+  INFLATABLE: 'Inflable'
+}
+
+const PROPULSION_LABELS = {
+  PADDLE: 'Paleta',
+  PEDAL: 'Pedales',
+  SAIL: 'Vela',
+  MOTOR: 'Motor',
+  MIXED: 'Mixto'
+}
 
 async function load() {
   loading.value = true
@@ -93,9 +124,36 @@ async function save() {
       await axios.post('/api/v1/kayaks/', payload)
     }
     showForm.value = false
+    message.value = 'Kayak guardado'
     await load()
   } catch (e) {
     error.value = e.response?.data?.error || 'No se pudo guardar el kayak'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function addFromCatalog(kayak) {
+  if (mineNames.value.has(kayak.name.toLowerCase())) return
+  saving.value = true
+  error.value = null
+  message.value = ''
+  try {
+    await axios.post('/api/v1/kayaks/', {
+      name: kayak.name,
+      type: kayak.type,
+      length: kayak.length,
+      width: kayak.width,
+      weight: kayak.weight,
+      maxCapacity: kayak.maxCapacity,
+      material: kayak.material,
+      propulsion: kayak.propulsion,
+      imageUrl: kayak.imageUrl || null
+    })
+    message.value = `Agregado a tus kayaks: ${kayak.name}`
+    await load()
+  } catch (e) {
+    error.value = e.response?.data?.error || 'No se pudo agregar el kayak'
   } finally {
     saving.value = false
   }
@@ -113,6 +171,7 @@ async function remove(kayak) {
   try {
     await axios.delete(`/api/v1/kayaks/${kayak.id}`)
     confirmingId.value = null
+    message.value = 'Kayak eliminado'
     await load()
   } catch (e) {
     error.value = e.response?.data?.error || 'No se pudo eliminar el kayak'
@@ -127,12 +186,14 @@ onMounted(load)
     <div class="page-head">
       <div>
         <span class="kicker">Equipo</span>
-        <h1 class="hemmingway-title">Mis kayaks</h1>
+        <h1 class="hemmingway-title">Kayaks y paddleboards</h1>
       </div>
       <button class="hemmingway-btn hemmingway-btn-primary" @click="openCreate">
         Agregar kayak
       </button>
     </div>
+
+    <p v-if="message" class="form-success">{{ message }}</p>
 
     <div v-if="loading" class="loading">Cargando kayaks...</div>
 
@@ -146,58 +207,140 @@ onMounted(load)
       <p class="text-muted">Cargá el primero para asociarlo a tus salidas y torneos.</p>
     </div>
 
-    <div v-else class="kayak-grid">
-      <div v-for="kayak in kayaks" :key="kayak.id" class="hemmingway-card kayak-card">
-        <div class="kayak-head">
-          <h3>{{ kayak.name }}</h3>
-          <span class="hemmingway-badge">{{ kayak.type || 'KAYAK' }}</span>
+    <template v-else>
+      <section class="kayaks-section">
+        <div class="section-head">
+          <h2 class="hemmingway-title">Mis kayaks</h2>
+          <span class="kayak-count">{{ mine.length }}</span>
         </div>
 
-        <dl class="kayak-specs">
-          <div v-if="kayak.length">
-            <dt>Largo</dt>
-            <dd>{{ kayak.length }} cm</dd>
-          </div>
-          <div v-if="kayak.width">
-            <dt>Ancho</dt>
-            <dd>{{ kayak.width }} cm</dd>
-          </div>
-          <div v-if="kayak.weight">
-            <dt>Peso</dt>
-            <dd>{{ kayak.weight }} kg</dd>
-          </div>
-          <div v-if="kayak.material">
-            <dt>Material</dt>
-            <dd>{{ kayak.material }}</dd>
-          </div>
-          <div v-if="kayak.propulsion">
-            <dt>Propulsión</dt>
-            <dd>{{ kayak.propulsion }}</dd>
-          </div>
-        </dl>
+        <div v-if="mine.length" class="kayak-grid">
+          <div v-for="kayak in mine" :key="kayak.id" class="hemmingway-card kayak-card">
+            <div class="kayak-head">
+              <h3>{{ kayak.name }}</h3>
+              <span class="hemmingway-badge">{{ TYPE_LABELS[kayak.type] || kayak.type }}</span>
+            </div>
 
-        <div class="kayak-actions">
-          <button class="hemmingway-btn hemmingway-btn-ghost" @click="openEdit(kayak)">
-            Editar
-          </button>
-          <template v-if="confirmingId === kayak.id">
-            <button class="hemmingway-btn hemmingway-btn-secondary" @click="remove(kayak)">
-              Confirmar
-            </button>
-            <button class="hemmingway-btn hemmingway-btn-ghost" @click="cancelRemove">
-              Cancelar
-            </button>
-          </template>
-          <button
-            v-else
-            class="hemmingway-btn hemmingway-btn-secondary"
-            @click="askRemove(kayak)"
-          >
-            Eliminar
-          </button>
+            <dl class="kayak-specs">
+              <div v-if="kayak.length">
+                <dt>Largo</dt>
+                <dd>{{ kayak.length }} cm</dd>
+              </div>
+              <div v-if="kayak.width">
+                <dt>Ancho</dt>
+                <dd>{{ kayak.width }} cm</dd>
+              </div>
+              <div v-if="kayak.weight">
+                <dt>Peso</dt>
+                <dd>{{ kayak.weight }} kg</dd>
+              </div>
+              <div v-if="kayak.maxCapacity">
+                <dt>Capacidad</dt>
+                <dd>{{ kayak.maxCapacity }} kg</dd>
+              </div>
+              <div v-if="kayak.material">
+                <dt>Material</dt>
+                <dd>{{ MATERIAL_LABELS[kayak.material] || kayak.material }}</dd>
+              </div>
+              <div v-if="kayak.propulsion">
+                <dt>Propulsión</dt>
+                <dd>{{ PROPULSION_LABELS[kayak.propulsion] || kayak.propulsion }}</dd>
+              </div>
+            </dl>
+
+            <div class="kayak-actions">
+              <button class="hemmingway-btn hemmingway-btn-ghost" @click="openEdit(kayak)">
+                Editar
+              </button>
+              <template v-if="confirmingId === kayak.id">
+                <button class="hemmingway-btn hemmingway-btn-secondary" @click="remove(kayak)">
+                  Confirmar
+                </button>
+                <button class="hemmingway-btn hemmingway-btn-ghost" @click="cancelRemove">
+                  Cancelar
+                </button>
+              </template>
+              <button
+                v-else
+                class="hemmingway-btn hemmingway-btn-secondary"
+                @click="askRemove(kayak)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <p v-else class="text-muted">
+          Aún no tenés kayaks propios. Agregá uno o elegilo del catálogo de abajo.
+        </p>
+      </section>
+
+      <section class="kayaks-section">
+        <div class="section-head">
+          <h2 class="hemmingway-title">Catálogo</h2>
+          <span class="kayak-count">{{ catalog.length }}</span>
+        </div>
+        <p class="text-muted catalog-hint">
+          Modelos comunes para elegir. Al agregar uno se guarda como copia propia en tu lista;
+          si tu modelo no está, crealo con “Agregar kayak”.
+        </p>
+
+        <div class="kayak-grid">
+          <div v-for="kayak in catalog" :key="kayak.id" class="hemmingway-card kayak-card kayak-card-catalog">
+            <div class="kayak-head">
+              <h3>{{ kayak.name }}</h3>
+              <span class="hemmingway-badge">{{ TYPE_LABELS[kayak.type] || kayak.type }}</span>
+            </div>
+
+            <dl class="kayak-specs">
+              <div v-if="kayak.length">
+                <dt>Largo</dt>
+                <dd>{{ kayak.length }} cm</dd>
+              </div>
+              <div v-if="kayak.width">
+                <dt>Ancho</dt>
+                <dd>{{ kayak.width }} cm</dd>
+              </div>
+              <div v-if="kayak.weight">
+                <dt>Peso</dt>
+                <dd>{{ kayak.weight }} kg</dd>
+              </div>
+              <div v-if="kayak.maxCapacity">
+                <dt>Capacidad</dt>
+                <dd>{{ kayak.maxCapacity }} kg</dd>
+              </div>
+              <div v-if="kayak.material">
+                <dt>Material</dt>
+                <dd>{{ MATERIAL_LABELS[kayak.material] || kayak.material }}</dd>
+              </div>
+              <div v-if="kayak.propulsion">
+                <dt>Propulsión</dt>
+                <dd>{{ PROPULSION_LABELS[kayak.propulsion] || kayak.propulsion }}</dd>
+              </div>
+            </dl>
+
+            <div class="kayak-actions">
+              <button
+                v-if="mineNames.has(kayak.name.toLowerCase())"
+                class="hemmingway-btn hemmingway-btn-ghost"
+                disabled
+              >
+                Ya tenés
+              </button>
+              <button
+                v-else
+                class="hemmingway-btn hemmingway-btn-primary"
+                :disabled="saving"
+                @click="addFromCatalog(kayak)"
+              >
+                Añadir a mis kayaks
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </template>
 
     <div v-if="showForm" class="modal-backdrop" @click.self="closeForm">
       <form class="hemmingway-card modal" @submit.prevent="save">
@@ -211,7 +354,7 @@ onMounted(load)
         <label class="field">
           <span>Tipo</span>
           <select v-model="form.type" class="hemmingway-input">
-            <option v-for="t in TYPES" :key="t" :value="t">{{ t }}</option>
+            <option v-for="t in TYPES" :key="t" :value="t">{{ TYPE_LABELS[t] || t }}</option>
           </select>
         </label>
 
@@ -240,14 +383,14 @@ onMounted(load)
         <label class="field">
           <span>Material</span>
           <select v-model="form.material" class="hemmingway-input">
-            <option v-for="m in MATERIALS" :key="m" :value="m">{{ m }}</option>
+            <option v-for="m in MATERIALS" :key="m" :value="m">{{ MATERIAL_LABELS[m] || m }}</option>
           </select>
         </label>
 
         <label class="field">
           <span>Propulsión</span>
           <select v-model="form.propulsion" class="hemmingway-input">
-            <option v-for="p in PROPULSIONS" :key="p" :value="p">{{ p }}</option>
+            <option v-for="p in PROPULSIONS" :key="p" :value="p">{{ PROPULSION_LABELS[p] || p }}</option>
           </select>
         </label>
 
@@ -273,12 +416,38 @@ onMounted(load)
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 8px;
+}
+.kayaks-section {
+  margin-top: 28px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.kayak-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--hemmingway-text-muted, #5d7794);
+}
+.catalog-hint {
+  margin: 0 0 16px;
+  max-width: 70ch;
+  font-size: 0.9rem;
 }
 .kayak-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 18px;
+}
+.kayak-card-catalog {
+  border-style: dashed;
 }
 .kayak-head {
   display: flex;
@@ -311,6 +480,17 @@ onMounted(load)
 .kayak-actions {
   display: flex;
   gap: 10px;
+}
+.kayak-actions .hemmingway-btn {
+  flex: 1;
+}
+.form-success {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 0.9rem;
 }
 .modal-backdrop {
   position: fixed;
