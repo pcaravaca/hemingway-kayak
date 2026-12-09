@@ -15,23 +15,44 @@ if (localPropertiesFile.exists()) {
 android {
     namespace 'com.hemingway.kayak'
     compileSdkVersion 36
+
+    // Firma de release: se configura con properties en local.properties (o en el
+    // ambiente) y NO se commitea el keystore ni las contraseñas.
+    def releaseStoreFile = project.findProperty('RELEASE_STORE_FILE')
+    def releaseStorePassword = project.findProperty('RELEASE_STORE_PASSWORD')
+    def releaseKeyAlias = project.findProperty('RELEASE_KEY_ALIAS')
+    def releaseKeyPassword = project.findProperty('RELEASE_KEY_PASSWORD')
     defaultConfig {
         applicationId "com.hemingway.kayak"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 11
-        versionName "1.8.1"
+        versionCode 12
+        versionName "1.8.2"
         buildConfigField "String", "WEATHER_API_KEY", "\"${localProperties.getProperty('WEATHER_API_KEY', 'YOUR_OPENWEATHERMAP_API_KEY')}\""
         // Backend de Hemingway Kayak: la URL pública del tailnet (HTTPS, con la API
         // y el APK detrás del mismo nginx). El emulador se pisa en local.properties
         // con API_BASE_URL=http://10.0.2.2:8080/
-        buildConfigField "String", "API_BASE_URL", "\"${localProperties.getProperty('API_BASE_URL', 'https://hemmingwaykayak.tail6521a6.ts.net/')}\""
+        buildConfigField "String", "API_BASE_URL", "\"${localProperties.getProperty('API_BASE_URL', 'https://posmaster.tail6521a6.ts.net:8443/')}\""
+    }
+
+    signingConfigs {
+        release {
+            if (releaseStoreFile != null) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseStoreFile != null) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

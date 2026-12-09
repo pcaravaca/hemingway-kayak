@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.8.1",
-  "apkUrl": "https://hemmingwaykayak.tail6521a6.ts.net/HemingwayKayak.apk",
-  "releaseNotes": "Notificaciones push y catálogo de kayaks y paddleboards para el alta."
+  "versionCode": 12,
+  "versionName": "1.8.2",
+  "apkUrl": "https://posmaster.tail6521a6.ts.net:8443/HemingwayKayak.apk",
+  "releaseNotes": "URL pública para uso fuera de Tailscale y correcciones de actualización."
 }

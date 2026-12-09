@@ -126,10 +126,10 @@ interface KayakApiService {
 
     companion object {
         // Por defecto el emulador; se pisa con API_BASE_URL en local.properties.
-        const val DEFAULT_BASE_URL = "https://hemmingwaykayak.tail6521a6.ts.net/"
+        const val DEFAULT_BASE_URL = "https://posmaster.tail6521a6.ts.net:8443/"
 
         // El APK y su versión salen por el mismo nginx (versión.json vive junto al
         // APK), así que publicar una versión no exige reconstruir el contenedor.
-        const val DEFAULT_DOWNLOAD_BASE_URL = "https://hemmingwaykayak.tail6521a6.ts.net/"
+        const val DEFAULT_DOWNLOAD_BASE_URL = "https://posmaster.tail6521a6.ts.net:8443/"
     }
 }
