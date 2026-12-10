@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.8.2",
+  "versionCode": 13,
+  "versionName": "1.8.3",
   "apkUrl": "https://posmaster.tail6521a6.ts.net:8443/HemingwayKayak.apk",
-  "releaseNotes": "URL pública para uso fuera de Tailscale y correcciones de actualización."
+  "releaseNotes": "Build release firmada; desinstala la beta debug anterior antes de instalar."
 }
